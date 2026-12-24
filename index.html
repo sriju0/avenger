@@ -336,7 +336,7 @@
     .card { margin: auto; }
     #player-name { display: block; width: 100%; margin-bottom: 14px; padding: 10px; font-size: 1rem; text-align: center;
       border-radius: 12px; border: 2px solid var(--neon-cyan); background: #111634; color: #fff; user-select: text; -webkit-user-select: text; }
-    .board { margin-bottom: 14px; font-size: 0.85rem; text-align: left; }
+    .board { margin-top: 14px; font-size: 0.85rem; text-align: left; }
     .board div { display: flex; justify-content: space-between; gap: 8px; padding: 3px 8px; border-bottom: 1px solid rgba(255,255,255,0.15); }
     [hidden] { display: none !important; }
   </style>
@@ -396,8 +396,8 @@
               <div class="stat-val" id="go-att">1</div>
             </div>
           </div>
-          <div class="board" hidden></div>
           <button id="btn-go-replay" class="btn-primary btn-replay" type="button">🔄 REPLAY</button>
+          <div class="board" hidden></div>
         </div>
       </div>
 
@@ -420,8 +420,8 @@
               <div class="stat-val" id="win-score" style="color: var(--neon-yellow);">0</div>
             </div>
           </div>
-          <div class="board" hidden></div>
           <button id="btn-win-replay" class="btn-primary" type="button">🔄 PLAY AGAIN</button>
+          <div class="board" hidden></div>
         </div>
       </div>
     </main>

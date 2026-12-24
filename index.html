@@ -161,6 +161,8 @@
 
     canvas {
       display: block;
+      position: absolute;
+      inset: 0;
       width: 100%;
       height: 100%;
       touch-action: none;
@@ -835,13 +837,22 @@
 
       function resize() {
         const rect = stageWrap.getBoundingClientRect();
-        W = Math.max(300, rect.width);
-        H = Math.max(240, rect.height);
-        canvas.width = W;
-        canvas.height = H;
-        groundY = H - 64;
-        player.screenX = Math.min(200, Math.max(85, W * 0.22));
+        const cssW = Math.max(300, rect.width);
+        const cssH = Math.max(240, rect.height);
+        // Zoom out on small screens so more of the level is visible ahead.
+        const zoom = Math.max(0.5, Math.min(1, cssW / 850, cssH / 500));
+        const dpr = Math.min(2, window.devicePixelRatio || 1);
+        W = cssW / zoom;
+        H = cssH / zoom;
+        canvas.width = Math.round(cssW * dpr);
+        canvas.height = Math.round(cssH * dpr);
+        ctx.setTransform(zoom * dpr, 0, 0, zoom * dpr, 0, 0);
+        // On tall phone screens, lift the ground so the action isn't at the very bottom.
+        const oldGroundY = groundY;
+        groundY = H - (H > W ? H * 0.25 : 64);
+        player.screenX = Math.min(200, Math.max(85, W * 0.18));
         if (state === 'menu') player.y = groundY - player.size;
+        else player.y += groundY - oldGroundY;
       }
       window.addEventListener('resize', resize);
 

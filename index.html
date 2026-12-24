@@ -777,6 +777,8 @@
       function resetAttempt(isFirst = false) {
         stopChacha();
         clearTimeout(groutTimer);
+        assets.start.el.pause();
+        assets.start.el.currentTime = 0;
         worldX = 0;
         if (!isFirst) attempt++;
         collectedFlasks = 0;
@@ -1255,12 +1257,14 @@
       document.getElementById('btn-go-replay').addEventListener('click', () => {
         unlockAudio();
         resetAttempt(false);
+        playSFX('start');
       });
 
       document.getElementById('btn-win-replay').addEventListener('click', () => {
         unlockAudio();
         attempt = 1;
         resetAttempt(true);
+        playSFX('start');
       });
 
       window.addEventListener('load', () => {

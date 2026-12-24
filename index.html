@@ -863,13 +863,17 @@
         flyer.style.transform = `translate(${x}px, ${bob}px) rotate(8deg)`;
       }
 
-      // Browsers only allow full screen straight from a tap or key press.
+      // Full screen starts at 99%. Browsers allow it only just after a tap or key press.
+      let triedFullscreen = false;
+
       function goFullscreen() {
         const root = document.documentElement;
         if (!document.fullscreenElement && root.requestFullscreen) root.requestFullscreen().catch(() => {});
       }
 
       function resetAttempt(isFirst = false) {
+        if (document.fullscreenElement) document.exitFullscreen().catch(() => {});
+        triedFullscreen = false;
         queueFlyer();
         stopChacha();
         clearTimeout(groutTimer);
@@ -1005,6 +1009,10 @@
         const pct = Math.min(100, Math.floor((worldX / LEVEL_LENGTH) * 100));
         hudPct.textContent = `${pct}%`;
         hudBar.style.width = `${pct}%`;
+        if (pct >= 99 && !triedFullscreen) {
+          triedFullscreen = true;
+          goFullscreen();
+        }
         if (pct > bestPct) {
           bestPct = pct;
           hudBest.textContent = bestPct;
@@ -1326,6 +1334,7 @@
       // ============================================================
       function pressJump() {
         unlockAudio();
+        if (triedFullscreen) goFullscreen();
         holdingJump = true;
         tryJump();
       }
@@ -1338,7 +1347,6 @@
         if (e.code === 'Space' || e.code === 'ArrowUp' || e.code === 'KeyW') {
           e.preventDefault();
           if (state === 'menu') {
-            goFullscreen();
             unlockAudio();
             startOverlay.classList.add('hidden');
             resetAttempt(true);
@@ -1361,7 +1369,6 @@
 
       document.getElementById('btn-play').addEventListener('click', () => {
         nameInput.blur();
-        goFullscreen();
         unlockAudio();
         startOverlay.classList.add('hidden');
         resetAttempt(true);

@@ -373,7 +373,7 @@
       <img id="flyer" src="./flyer.gif" alt="" draggable="false">
       <div id="ending-screen" aria-label="Game ending">
         <img src="./ending.gif" alt="Game ending animation" draggable="false">
-        <button id="ending-continue" type="button">CONTINUE</button>
+        <button id="ending-continue" type="button">START FULLSCREEN ENDING</button>
       </div>
 
       <div id="fever-pill">FEVER MODE! GROUT BHAR DENGE! 🔥</div>
@@ -669,18 +669,48 @@
       }
 
       function showEndingScreen() {
+        // Browsers require a fresh user gesture for fullscreen. Show the ending prompt;
+        // the player's click below enters fullscreen and starts the MP3 together.
         endingScreen.style.display = 'flex';
+        const startButton = document.getElementById('ending-continue');
+        startButton.textContent = 'START FULLSCREEN ENDING';
+        startButton.style.display = 'block';
         assets.ending.el.pause();
+        assets.ending.el.currentTime = 0;
+        assets.ending.el.onended = () => {
+          hideEndingScreen();
+          if (document.fullscreenElement && document.exitFullscreen) {
+            document.exitFullscreen().catch(() => {});
+          }
+          victoryOverlay.classList.remove('hidden');
+        };
+      }
+
+      async function startFullscreenEnding() {
+        const startButton = document.getElementById('ending-continue');
+        startButton.style.display = 'none';
+        try {
+          if (!document.fullscreenElement) {
+            const target = document.documentElement;
+            if (target.requestFullscreen) await target.requestFullscreen();
+          }
+        } catch (e) {
+          // The ending still fills the browser viewport if fullscreen is unavailable.
+        }
         assets.ending.el.currentTime = 0;
         assets.ending.el.muted = isMuted;
         if (!isMuted) {
-          const playPromise = assets.ending.el.play();
-          if (playPromise && typeof playPromise.catch === 'function') playPromise.catch(() => {});
+          try { await assets.ending.el.play(); }
+          catch (e) {
+            startButton.textContent = 'TAP TO PLAY ENDING SOUND';
+            startButton.style.display = 'block';
+          }
         }
-        // If audio is muted or cannot load, keep the GIF visible briefly, then show results.
-        const finish = () => { hideEndingScreen(); victoryOverlay.classList.remove('hidden'); };
-        assets.ending.el.onended = finish;
-        endingFallbackTimer = setTimeout(finish, 30000);
+        if (isMuted) {
+          // Keep the GIF visible; the player can continue to the results manually.
+          startButton.textContent = 'CONTINUE';
+          startButton.style.display = 'block';
+        }
       }
 
       let W = 800;
@@ -1429,9 +1459,15 @@
         playSFX('start');
       });
 
-      document.getElementById('ending-continue').addEventListener('click', () => {
-        hideEndingScreen();
-        victoryOverlay.classList.remove('hidden');
+      document.getElementById('ending-continue').addEventListener('click', async () => {
+        const button = document.getElementById('ending-continue');
+        if (button.textContent === 'CONTINUE') {
+          hideEndingScreen();
+          if (document.fullscreenElement && document.exitFullscreen) document.exitFullscreen().catch(() => {});
+          victoryOverlay.classList.remove('hidden');
+          return;
+        }
+        await startFullscreenEnding();
       });
 
       document.getElementById('btn-win-replay').addEventListener('click', () => {

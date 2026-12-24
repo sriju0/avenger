@@ -453,6 +453,7 @@
 
       // Strict 3-second timer for CHACHAA.mp3
       let chachaStopTimer = null;
+      let groutTimer = null; // plays the grout sound after a crash
 
       function stopChacha() {
         if (chachaStopTimer) {
@@ -759,6 +760,7 @@
 
       function resetAttempt(isFirst = false) {
         stopChacha();
+        clearTimeout(groutTimer);
         worldX = 0;
         if (!isFirst) attempt++;
         collectedFlasks = 0;
@@ -794,6 +796,7 @@
         shakeTime = 0.45;
         stopChacha();
         playSFX('fah');
+        groutTimer = setTimeout(() => playSFX('grout'), 3000);
         say('FAAAAAAAH!', 0.65);
         spawnBurst(player.screenX + player.size / 2, player.y + player.size / 2, '#ff2e97', 34, 420);
         spawnBurst(player.screenX + player.size / 2, player.y + player.size / 2, '#ffe600', 22, 320);
@@ -853,7 +856,6 @@
               document.getElementById('go-best').textContent = `${bestPct}%`;
               document.getElementById('go-att').textContent = attempt;
               gameoverOverlay.classList.remove('hidden');
-              playSFX('grout');
             }
           }
           return;

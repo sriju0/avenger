@@ -341,6 +341,25 @@
     [hidden] { display: none !important; }
     #flyer { display: none; position: absolute; top: 8px; left: 0; height: 28%; max-height: 160px; z-index: 35;
       pointer-events: none; border-radius: 12px; }
+
+
+    /* Fullscreen victory photo */
+    #final-screen {
+      display: none;
+      position: fixed;
+      inset: 0;
+      width: 100vw;
+      height: 100vh;
+      height: 100dvh;
+      background: #000;
+      z-index: 999999;
+    }
+    #final-screen img {
+      display: block;
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+    }
   </style>
 </head>
 <body>
@@ -430,9 +449,52 @@
     </main>
   </div>
 
+  <!-- Shown after the player completes the level. Upload ending.jpg and ending.mp3 beside index.html. -->
+  <div id="final-screen" aria-label="Game finished">
+    <img src="./ending.jpg" alt="Game finished">
+  </div>
+  <audio id="final-sound" src="./ending.mp3" preload="auto"></audio>
+
   <script src="./leaderboard.js"></script>
   <script>
     (() => {
+      // ============================================================
+      // FULLSCREEN + CUSTOM VICTORY ENDING
+      // ============================================================
+      const finalScreen = document.getElementById('final-screen');
+      const finalSound = document.getElementById('final-sound');
+      let endingTimer = null;
+
+      // Call this directly from the PLAY click/key action. Browsers require
+      // a user gesture before allowing the page to enter fullscreen.
+      function enterGameFullscreen() {
+        if (!document.fullscreenElement && document.documentElement.requestFullscreen) {
+          document.documentElement.requestFullscreen().catch(() => {
+            // Fullscreen may be unavailable or blocked by browser settings.
+          });
+        }
+      }
+
+      function showFinalScreen() {
+        finalScreen.style.display = 'block';
+        if (!isMuted) {
+          try {
+            finalSound.currentTime = 0;
+            finalSound.play().catch(() => {});
+          } catch (e) {}
+        }
+      }
+
+      function hideFinalScreen() {
+        if (endingTimer !== null) {
+          clearTimeout(endingTimer);
+          endingTimer = null;
+        }
+        finalScreen.style.display = 'none';
+        finalSound.pause();
+        finalSound.currentTime = 0;
+      }
+
       // ============================================================
       // 1. HARDCODED REPO ASSETS (Drop next to index.html)
       // ============================================================
@@ -866,6 +928,7 @@
       }
 
       function resetAttempt(isFirst = false) {
+        hideFinalScreen();
         queueFlyer();
         stopChacha();
         clearTimeout(groutTimer);
@@ -1016,6 +1079,11 @@
           document.getElementById('win-score').textContent = score + 500;
           victoryOverlay.classList.remove('hidden');
           showBoard(score + 500, 100);
+          if (endingTimer !== null) clearTimeout(endingTimer);
+          endingTimer = setTimeout(() => {
+            if (state === 'win') showFinalScreen();
+            endingTimer = null;
+          }, 1800);
           return;
         }
 
@@ -1332,6 +1400,7 @@
         if (e.code === 'Space' || e.code === 'ArrowUp' || e.code === 'KeyW') {
           e.preventDefault();
           if (state === 'menu') {
+            enterGameFullscreen();
             unlockAudio();
             startOverlay.classList.add('hidden');
             resetAttempt(true);
@@ -1353,6 +1422,7 @@
       window.addEventListener('pointercancel', releaseJump);
 
       document.getElementById('btn-play').addEventListener('click', () => {
+        enterGameFullscreen();
         nameInput.blur();
         unlockAudio();
         startOverlay.classList.add('hidden');

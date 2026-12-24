@@ -449,11 +449,11 @@
     </main>
   </div>
 
-  <!-- Shown after the player completes the level. Upload ending.jpg and ending.mp3 beside index.html. -->
-  <div id="final-screen" aria-label="Game finished">
-    <img src="./ending.jpg" alt="Game finished">
+  <!-- End sequence: use the existing GIF and MP3 assets from the repository. -->
+  <div id="final-screen" aria-label="Game ending">
+    <img src="./flyer.gif" alt="Game ending">
   </div>
-  <audio id="final-sound" src="./ending.mp3" preload="auto"></audio>
+  <audio id="final-sound" src="./flyer.mp3" preload="auto"></audio>
 
   <script src="./leaderboard.js"></script>
   <script>
@@ -465,16 +465,6 @@
       const finalSound = document.getElementById('final-sound');
       let endingTimer = null;
       let endingStarted = false;
-
-      // Call this directly from the PLAY click/key action. Browsers require
-      // a user gesture before allowing the page to enter fullscreen.
-      function enterGameFullscreen() {
-        if (!document.fullscreenElement && document.documentElement.requestFullscreen) {
-          document.documentElement.requestFullscreen().catch(() => {
-            // Fullscreen may be unavailable or blocked by browser settings.
-          });
-        }
-      }
 
       function showFinalScreen() {
         finalScreen.style.display = 'block';
@@ -1061,8 +1051,8 @@
           }
         }
 
-        // Show the fullscreen photo and play its sound about 2 seconds before the finish.
-        // The game keeps progressing underneath, so the level still completes normally.
+        // Show the existing GIF and play its MP3 about 2 seconds before the finish.
+        // This is a full-viewport visual overlay; the browser itself is not forced into fullscreen.
         const distanceRemaining = LEVEL_LENGTH - worldX;
         if (!endingStarted && distanceRemaining <= SCROLL_SPEED * speedMult * 2) {
           endingStarted = true;
@@ -1405,7 +1395,6 @@
         if (e.code === 'Space' || e.code === 'ArrowUp' || e.code === 'KeyW') {
           e.preventDefault();
           if (state === 'menu') {
-            enterGameFullscreen();
             unlockAudio();
             startOverlay.classList.add('hidden');
             resetAttempt(true);
@@ -1427,7 +1416,6 @@
       window.addEventListener('pointercancel', releaseJump);
 
       document.getElementById('btn-play').addEventListener('click', () => {
-        enterGameFullscreen();
         nameInput.blur();
         unlockAudio();
         startOverlay.classList.add('hidden');

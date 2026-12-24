@@ -339,8 +339,6 @@
     .board { margin-top: 14px; font-size: 0.85rem; text-align: left; }
     .board div { display: flex; justify-content: space-between; gap: 8px; padding: 3px 8px; border-bottom: 1px solid rgba(255,255,255,0.15); }
     [hidden] { display: none !important; }
-    #flyer { display: none; position: absolute; top: 8px; left: 0; height: 28%; max-height: 160px; z-index: 35;
-      pointer-events: none; border-radius: 12px; }
 
 
     /* Fullscreen victory photo */
@@ -384,7 +382,6 @@
     <!-- MAIN GAME STAGE -->
     <main id="stage-wrap">
       <canvas id="game-canvas"></canvas>
-      <img id="flyer" src="./flyer.gif" alt="">
 
       <div id="fever-pill">FEVER MODE! GROUT BHAR DENGE! 🔥</div>
 
@@ -518,7 +515,6 @@
       const assets = {
         chacha: createAudioAsset('./CHACHAA.mp3'),
         fah: createAudioAsset('./FAAAAAAAAAAAAAAAAAAh.mp3'),
-        flyer: createAudioAsset('./flyer.mp3'),
         start: createAudioAsset('./start.mp3'),
         grout: createAudioAsset('./grout.mp3?v=3'),
       };
@@ -556,7 +552,7 @@
       function unlockAudio() {
         if (audioUnlocked) return;
         audioUnlocked = true;
-        [assets.fah.el, assets.grout.el, assets.flyer.el, finalSound].forEach((el) => {
+        [assets.fah.el, assets.grout.el, finalSound].forEach((el) => {
           el.muted = true;
           const p = el.play();
           const stop = () => { el.pause(); el.currentTime = 0; el.muted = false; };
@@ -608,7 +604,7 @@
         btnMute.classList.toggle('muted', isMuted);
         if (isMuted) {
           stopChacha();
-          try { assets.fah.el.pause(); assets.grout.el.pause(); assets.start.el.pause(); assets.flyer.el.pause(); } catch (e) {}
+          try { assets.fah.el.pause(); assets.grout.el.pause(); assets.start.el.pause(); } catch (e) {}
         }
       });
 
@@ -888,45 +884,8 @@
         }
       }
 
-      // ---------- Flying character: crosses the top once per run, in time with its music ----------
-      const flyer = document.getElementById('flyer');
-      const FLY_DELAY = 3; // seconds after a run starts
-      let flyTime = null; // null = no flight waiting or in progress
-      let flying = false;
-
-      // Once started, a flight finishes even if the player crashes.
-      function queueFlyer() {
-        if (flyTime === null) flyTime = -FLY_DELAY;
-      }
-
-      function stopFlyer() {
-        flyTime = null;
-        flying = false;
-        flyer.style.display = 'none';
-        assets.flyer.el.pause();
-        assets.flyer.el.currentTime = 0;
-      }
-
-      function updateFlyer(dt) {
-        if (flyTime === null) return;
-        flyTime += dt;
-        if (flyTime < 0) return;
-        const length = assets.flyer.el.duration || 10.6;
-        if (flyTime >= length) { stopFlyer(); return; }
-        if (!flying) {
-          flying = true;
-          flyer.style.display = 'block';
-          if (!isMuted) assets.flyer.el.play().catch(() => {});
-        }
-        const width = flyer.offsetWidth || 120;
-        const x = -width + (stageWrap.clientWidth + width) * (flyTime / length);
-        const bob = Math.sin(flyTime * 4) * 6;
-        flyer.style.transform = `translate(${x}px, ${bob}px) rotate(8deg)`;
-      }
-
       function resetAttempt(isFirst = false) {
         hideFinalScreen();
-        queueFlyer();
         stopChacha();
         clearTimeout(groutTimer);
         assets.start.el.pause();
@@ -1014,7 +973,6 @@
       function update(dt) {
         beatPulse = Math.max(0, beatPulse - dt * 3.8);
         if (shakeTime > 0) shakeTime = Math.max(0, shakeTime - dt);
-        updateFlyer(dt);
 
         for (let i = particles.length - 1; i >= 0; i--) {
           const p = particles[i];
@@ -1068,7 +1026,6 @@
         if (worldX >= LEVEL_LENGTH) {
           state = 'win';
           stopChacha();
-          stopFlyer();
           showFinalScreen();
           playSFX('win');
           spawnBurst(W / 2, H / 2, '#ffe600', 40, 360);

@@ -464,6 +464,7 @@
       const finalScreen = document.getElementById('final-screen');
       const finalSound = document.getElementById('final-sound');
       let endingTimer = null;
+      let endingStarted = false;
 
       // Call this directly from the PLAY click/key action. Browsers require
       // a user gesture before allowing the page to enter fullscreen.
@@ -928,6 +929,7 @@
       }
 
       function resetAttempt(isFirst = false) {
+        endingStarted = false;
         hideFinalScreen();
         queueFlyer();
         stopChacha();
@@ -1059,6 +1061,14 @@
           }
         }
 
+        // Show the fullscreen photo and play its sound about 2 seconds before the finish.
+        // The game keeps progressing underneath, so the level still completes normally.
+        const distanceRemaining = LEVEL_LENGTH - worldX;
+        if (!endingStarted && distanceRemaining <= SCROLL_SPEED * speedMult * 2) {
+          endingStarted = true;
+          showFinalScreen();
+        }
+
         const pct = Math.min(100, Math.floor((worldX / LEVEL_LENGTH) * 100));
         hudPct.textContent = `${pct}%`;
         hudBar.style.width = `${pct}%`;
@@ -1079,11 +1089,6 @@
           document.getElementById('win-score').textContent = score + 500;
           victoryOverlay.classList.remove('hidden');
           showBoard(score + 500, 100);
-          if (endingTimer !== null) clearTimeout(endingTimer);
-          endingTimer = setTimeout(() => {
-            if (state === 'win') showFinalScreen();
-            endingTimer = null;
-          }, 1800);
           return;
         }
 

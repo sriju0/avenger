@@ -427,7 +427,7 @@
       teacherImg.onerror = () => {
         if (!triedFallbackImg) {
           triedFallbackImg = true;
-          teacherImg.src = './IMG-20261223-WA0026_2.jpg';
+          teacherImgReady = false;
         } else {
           teacherImgReady = false;
         }
@@ -443,7 +443,7 @@
       const assets = {
         chacha: createAudioAsset('./CHACHAA.mp3'),
         fah: createAudioAsset('./FAAAAAAAAAAAAAAAAAAh.mp3'),
-        grout: createAudioAsset('./Grout Bhar Denge (ग्राउट भर देंगे).mp3'),
+        grout: createAudioAsset('./grout.mp3'),
       };
 
       // Mark unavailable if file is missing in repo (no synth replacement)

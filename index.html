@@ -918,6 +918,10 @@
       function resetAttempt(isFirst = false) {
         stopEnding();
         queueFlyer();
+        if (!isMuted && assets.flyer.ok) {
+          assets.flyer.el.currentTime = 0;
+          assets.flyer.el.play().catch(() => {});
+        }
         stopChacha();
         clearTimeout(groutTimer);
         assets.start.el.pause();

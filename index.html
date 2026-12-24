@@ -194,6 +194,22 @@
       to { transform: translateX(-50%) translateY(-6px); }
     }
 
+    /* Ending GIF stays behind the victory/options card. */
+    #ending-screen {
+      position: absolute;
+      inset: 0;
+      z-index: 25;
+      display: none;
+      background: #050816;
+    }
+    #ending-screen.active { display: block; }
+    #ending-screen img {
+      display: block;
+      width: 100%;
+      height: 100%;
+      object-fit: contain;
+    }
+
     /* Overlays */
     .overlay {
       position: absolute;
@@ -367,6 +383,7 @@
       <canvas id="game-canvas"></canvas>
       <img id="flyer" src="./flyer.gif" alt="" draggable="false">
       <div id="fever-pill">FEVER MODE! GROUT BHAR DENGE! 🔥</div>
+      <div id="ending-screen" aria-hidden="true"><img src="./ending.gif" alt=""></div>
 
       <!-- CLEAN START SCREEN -->
       <div id="start-overlay" class="overlay">
@@ -457,6 +474,11 @@
         el.preload = 'auto';
         return { el, ok: true };
       }
+
+      // Victory assets: place ending.gif and ending.mp3 beside index.html.
+      const endingAudio = new Audio('./ending.mp3');
+      endingAudio.preload = 'auto';
+      endingAudio.loop = true;
 
       const assets = {
         chacha: createAudioAsset('./CHACHAA.mp3'),
@@ -552,6 +574,7 @@
         if (isMuted) {
           stopChacha();
           try { assets.fah.el.pause(); assets.grout.el.pause(); assets.start.el.pause(); assets.flyer.el.pause(); } catch (e) {}
+          endingAudio.muted = true;
         }
       });
 
@@ -871,7 +894,23 @@
         if (!document.fullscreenElement && root.requestFullscreen) root.requestFullscreen().catch(() => {});
       }
 
+      function stopEnding() {
+        endingAudio.pause();
+        endingAudio.currentTime = 0;
+        document.getElementById('ending-screen').classList.remove('active');
+      }
+
+      function startEnding() {
+        document.getElementById('ending-screen').classList.add('active');
+        endingAudio.muted = isMuted;
+        endingAudio.loop = true;
+        endingAudio.currentTime = 0;
+        const playback = endingAudio.play();
+        if (playback && typeof playback.catch === 'function') playback.catch(() => {});
+      }
+
       function resetAttempt(isFirst = false) {
+        stopEnding();
         if (document.fullscreenElement) document.exitFullscreen().catch(() => {});
         triedFullscreen = false;
         queueFlyer();
@@ -1021,6 +1060,7 @@
 
         if (worldX >= LEVEL_LENGTH) {
           state = 'win';
+          startEnding();
           stopChacha();
           playSFX('win');
           spawnBurst(W / 2, H / 2, '#ffe600', 40, 360);

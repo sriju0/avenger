@@ -339,25 +339,8 @@
     .board { margin-top: 14px; font-size: 0.85rem; text-align: left; }
     .board div { display: flex; justify-content: space-between; gap: 8px; padding: 3px 8px; border-bottom: 1px solid rgba(255,255,255,0.15); }
     [hidden] { display: none !important; }
-
-
-    /* Fullscreen victory photo */
-    #final-screen {
-      display: none;
-      position: fixed;
-      inset: 0;
-      width: 100vw;
-      height: 100vh;
-      height: 100dvh;
-      background: #000;
-      z-index: 999999;
-    }
-    #final-screen img {
-      display: block;
-      width: 100%;
-      height: 100%;
-      object-fit: cover;
-    }
+    #flyer { display: none; position: absolute; top: 8px; left: 0; height: 30%; max-height: 160px; width: auto;
+      z-index: 35; pointer-events: none; border-radius: 12px; object-fit: contain; will-change: transform; }
   </style>
 </head>
 <body>
@@ -382,6 +365,7 @@
     <!-- MAIN GAME STAGE -->
     <main id="stage-wrap">
       <canvas id="game-canvas"></canvas>
+      <img id="flyer" src="./flyer.gif" alt="" draggable="false">
 
       <div id="fever-pill">FEVER MODE! GROUT BHAR DENGE! 🔥</div>
 
@@ -446,49 +430,12 @@
     </main>
   </div>
 
-  <!-- End sequence: put ending.gif and ending.mp3 next to index.html -->
-  <div id="final-screen" aria-label="Game ending">
-    <img src="./ending.gif" alt="Game ending">
-  </div>
-  <audio id="final-sound" src="./ending.mp3" preload="auto"></audio>
-
   <script src="./leaderboard.js"></script>
   <script>
     (() => {
       // ============================================================
-      // FULLSCREEN + CUSTOM VICTORY ENDING
+      // 1. GAME AUDIO AND ASSETS
       // ============================================================
-      const finalScreen = document.getElementById('final-screen');
-      const finalSound = document.getElementById('final-sound');
-      let endingTimer = null;
-      let endingShownAt = 0;
-
-      function showFinalScreen() {
-        finalScreen.style.display = 'block';
-        endingShownAt = performance.now();
-        if (!isMuted) {
-          try {
-            finalSound.currentTime = 0;
-            finalSound.play().catch(() => {});
-          } catch (e) {}
-        }
-      }
-
-      function hideFinalScreen() {
-        if (endingTimer !== null) {
-          clearTimeout(endingTimer);
-          endingTimer = null;
-        }
-        finalScreen.style.display = 'none';
-        finalSound.pause();
-        finalSound.currentTime = 0;
-      }
-
-      // Tap the ending to close it (after 1.5s, so a jump tap does not skip it).
-      finalScreen.addEventListener('click', () => {
-        if (performance.now() - endingShownAt > 1500) hideFinalScreen();
-      });
-
       // ============================================================
       // 1. HARDCODED REPO ASSETS (Drop next to index.html)
       // ============================================================
@@ -515,6 +462,7 @@
       const assets = {
         chacha: createAudioAsset('./CHACHAA.mp3'),
         fah: createAudioAsset('./FAAAAAAAAAAAAAAAAAAh.mp3'),
+        flyer: createAudioAsset('./flyer.mp3'),
         start: createAudioAsset('./start.mp3'),
         grout: createAudioAsset('./grout.mp3?v=3'),
       };
@@ -552,7 +500,7 @@
       function unlockAudio() {
         if (audioUnlocked) return;
         audioUnlocked = true;
-        [assets.fah.el, assets.grout.el, finalSound].forEach((el) => {
+        [assets.fah.el, assets.grout.el, assets.flyer.el].forEach((el) => {
           el.muted = true;
           const p = el.play();
           const stop = () => { el.pause(); el.currentTime = 0; el.muted = false; };
@@ -604,7 +552,7 @@
         btnMute.classList.toggle('muted', isMuted);
         if (isMuted) {
           stopChacha();
-          try { assets.fah.el.pause(); assets.grout.el.pause(); assets.start.el.pause(); } catch (e) {}
+          try { assets.fah.el.pause(); assets.grout.el.pause(); assets.start.el.pause(); assets.flyer.el.pause(); } catch (e) {}
         }
       });
 
@@ -884,8 +832,45 @@
         }
       }
 
+      // ---------- Flying character: crosses the top once per run, in time with its music ----------
+      const flyer = document.getElementById('flyer');
+      const FLY_DELAY = 3; // seconds after a run starts
+      let flyTime = null; // null = no flight waiting or in progress
+      let flying = false;
+
+      // Once started, a flight finishes even if the player crashes.
+      function queueFlyer() {
+        if (flyTime === null) flyTime = -FLY_DELAY;
+      }
+
+      function stopFlyer() {
+        flyTime = null;
+        flying = false;
+        flyer.style.display = 'none';
+        assets.flyer.el.pause();
+        assets.flyer.el.currentTime = 0;
+      }
+
+      function updateFlyer(dt) {
+        if (flyTime === null) return;
+        flyTime += dt;
+        if (flyTime < 0) return;
+        const length = assets.flyer.el.duration || 10.6;
+        if (flyTime >= length) { stopFlyer(); return; }
+        if (!flying) {
+          flying = true;
+          flyer.style.display = 'block';
+          if (!isMuted) assets.flyer.el.play().catch(() => {});
+        }
+        const width = flyer.offsetWidth || 120;
+        const x = -width + (stageWrap.clientWidth + width) * (flyTime / length);
+        const bob = Math.sin(flyTime * 4) * 6;
+        flyer.style.transform = `translate(${x}px, ${bob}px) rotate(8deg)`;
+      }
+
       function resetAttempt(isFirst = false) {
-        hideFinalScreen();
+        stopFlyer();
+        queueFlyer();
         stopChacha();
         clearTimeout(groutTimer);
         assets.start.el.pause();
@@ -973,6 +958,7 @@
       function update(dt) {
         beatPulse = Math.max(0, beatPulse - dt * 3.8);
         if (shakeTime > 0) shakeTime = Math.max(0, shakeTime - dt);
+        updateFlyer(dt);
 
         for (let i = particles.length - 1; i >= 0; i--) {
           const p = particles[i];
@@ -1026,7 +1012,6 @@
         if (worldX >= LEVEL_LENGTH) {
           state = 'win';
           stopChacha();
-          showFinalScreen();
           playSFX('win');
           spawnBurst(W / 2, H / 2, '#ffe600', 40, 360);
           spawnBurst(W / 2, H / 2, '#39ff14', 30, 320);

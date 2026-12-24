@@ -886,8 +886,8 @@
         flyer.style.transform = `translate(${x}px, ${bob}px) rotate(8deg)`;
       }
 
-      // Full screen starts at 99%. Browsers allow it only just after a tap or key press.
-      let triedFullscreen = false;
+      // Enter fullscreen from the player's Start/Restart gesture. Browsers do not allow
+      // a page to force fullscreen later from the game loop on Android or desktop.
 
       function goFullscreen() {
         const root = document.documentElement;
@@ -911,8 +911,6 @@
 
       function resetAttempt(isFirst = false) {
         stopEnding();
-        if (document.fullscreenElement) document.exitFullscreen().catch(() => {});
-        triedFullscreen = false;
         queueFlyer();
         stopChacha();
         clearTimeout(groutTimer);
@@ -1048,10 +1046,6 @@
         const pct = Math.min(100, Math.floor((worldX / LEVEL_LENGTH) * 100));
         hudPct.textContent = `${pct}%`;
         hudBar.style.width = `${pct}%`;
-        if (pct >= 99 && !triedFullscreen) {
-          triedFullscreen = true;
-          goFullscreen();
-        }
         if (pct > bestPct) {
           bestPct = pct;
           hudBest.textContent = bestPct;
@@ -1374,7 +1368,6 @@
       // ============================================================
       function pressJump() {
         unlockAudio();
-        if (triedFullscreen) goFullscreen();
         holdingJump = true;
         tryJump();
       }
@@ -1388,6 +1381,7 @@
           e.preventDefault();
           if (state === 'menu') {
             unlockAudio();
+            goFullscreen();
             startOverlay.classList.add('hidden');
             resetAttempt(true);
             playSFX('start');
@@ -1410,6 +1404,7 @@
       document.getElementById('btn-play').addEventListener('click', () => {
         nameInput.blur();
         unlockAudio();
+        goFullscreen();
         startOverlay.classList.add('hidden');
         resetAttempt(true);
         playSFX('start');
@@ -1417,12 +1412,14 @@
 
       document.getElementById('btn-go-replay').addEventListener('click', () => {
         unlockAudio();
+        goFullscreen();
         resetAttempt(false);
         playSFX('start');
       });
 
       document.getElementById('btn-win-replay').addEventListener('click', () => {
         unlockAudio();
+        goFullscreen();
         attempt = 1;
         resetAttempt(true);
         playSFX('start');

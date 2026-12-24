@@ -374,7 +374,7 @@
         <div class="card">
           <h1 class="title">Mrinmoy Dada Game</h1>
           <p class="subtitle">Jump over spikes, hit bounce pads &amp; collect all 3 flasks for Fever Mode!</p>
-          <input id="player-name" maxlength="16" placeholder="Enter your name" autocomplete="off" hidden>
+          <input id="player-name" maxlength="16" placeholder="Your name (optional)" autocomplete="off" hidden>
           <button id="btn-play" class="btn-primary" type="button">▶ PLAY</button>
           <p class="hint">Space / ↑ / Click / Tap to Jump</p>
         </div>
@@ -795,13 +795,7 @@
       const nameInput = document.getElementById('player-name');
       nameInput.hidden = !lbReady();
 
-      // A name is asked for every time the game is opened.
-      function hasName() {
-        if (!lbReady() || nameInput.value.trim()) return true;
-        nameInput.placeholder = 'Type your name to play';
-        nameInput.focus();
-        return false;
-      }
+      // The name is optional. Runs without a name are not saved.
       nameInput.addEventListener('keydown', (e) => {
         if (e.key === 'Enter') document.getElementById('btn-play').click();
       });
@@ -823,8 +817,11 @@
         });
         fill([['Loading scoreboard...']]);
         try {
-          const name = nameInput.value.trim().slice(0, 16) || 'Player';
-          await lbCall('submit_score', { p_name: name, p_score: finalScore, p_progress: pct });
+          const name = nameInput.value.trim().slice(0, 16);
+          // Nothing is saved for players without a name, or for a 100% finish.
+          if (name && pct < 100) {
+            await lbCall('submit_score', { p_name: name, p_score: finalScore, p_progress: pct });
+          }
           const top = await lbCall('top_scores');
           fill([['🏆 GLOBAL TOP 5'], ...top.slice(0, 5).map((r, i) => [`${i + 1}. ${r.name}`, `${r.score}`])]);
         } catch (e) {
@@ -1335,7 +1332,6 @@
         if (e.code === 'Space' || e.code === 'ArrowUp' || e.code === 'KeyW') {
           e.preventDefault();
           if (state === 'menu') {
-            if (!hasName()) return;
             unlockAudio();
             startOverlay.classList.add('hidden');
             resetAttempt(true);
@@ -1357,7 +1353,6 @@
       window.addEventListener('pointercancel', releaseJump);
 
       document.getElementById('btn-play').addEventListener('click', () => {
-        if (!hasName()) return;
         nameInput.blur();
         unlockAudio();
         startOverlay.classList.add('hidden');

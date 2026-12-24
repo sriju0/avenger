@@ -341,6 +341,11 @@
     [hidden] { display: none !important; }
     #flyer { display: none; position: absolute; top: 8px; left: 0; height: 30%; max-height: 160px; width: auto;
       z-index: 35; pointer-events: none; border-radius: 12px; object-fit: contain; will-change: transform; }
+    #ending-screen { display: none; position: fixed; inset: 0; width: 100vw; height: 100dvh; z-index: 99999;
+      background: #000; align-items: center; justify-content: center; overflow: hidden; }
+    #ending-screen img { width: 100%; height: 100%; object-fit: contain; display: block; }
+    #ending-screen button { position: absolute; right: 16px; bottom: 16px; z-index: 2; padding: 10px 16px;
+      border: 0; border-radius: 10px; background: rgba(0,0,0,.65); color: white; font-weight: 700; cursor: pointer; }
   </style>
 </head>
 <body>
@@ -366,6 +371,10 @@
     <main id="stage-wrap">
       <canvas id="game-canvas"></canvas>
       <img id="flyer" src="./flyer.gif" alt="" draggable="false">
+      <div id="ending-screen" aria-label="Game ending">
+        <img src="./ending.gif" alt="Game ending animation" draggable="false">
+        <button id="ending-continue" type="button">CONTINUE</button>
+      </div>
 
       <div id="fever-pill">FEVER MODE! GROUT BHAR DENGE! 🔥</div>
 
@@ -463,6 +472,7 @@
         chacha: createAudioAsset('./CHACHAA.mp3'),
         fah: createAudioAsset('./FAAAAAAAAAAAAAAAAAAh.mp3'),
         flyer: createAudioAsset('./flyer.mp3'),
+        ending: createAudioAsset('./ending.mp3'),
         start: createAudioAsset('./start.mp3'),
         grout: createAudioAsset('./grout.mp3?v=3'),
       };
@@ -500,7 +510,7 @@
       function unlockAudio() {
         if (audioUnlocked) return;
         audioUnlocked = true;
-        [assets.fah.el, assets.grout.el, assets.flyer.el].forEach((el) => {
+        [assets.fah.el, assets.grout.el, assets.flyer.el, assets.ending.el].forEach((el) => {
           el.muted = true;
           const p = el.play();
           const stop = () => { el.pause(); el.currentTime = 0; el.muted = false; };
@@ -648,6 +658,30 @@
       const startOverlay = document.getElementById('start-overlay');
       const gameoverOverlay = document.getElementById('gameover-overlay');
       const victoryOverlay = document.getElementById('victory-overlay');
+      const endingScreen = document.getElementById('ending-screen');
+      let endingFallbackTimer = null;
+
+      function hideEndingScreen() {
+        endingScreen.style.display = 'none';
+        assets.ending.el.pause();
+        assets.ending.el.currentTime = 0;
+        if (endingFallbackTimer) { clearTimeout(endingFallbackTimer); endingFallbackTimer = null; }
+      }
+
+      function showEndingScreen() {
+        endingScreen.style.display = 'flex';
+        assets.ending.el.pause();
+        assets.ending.el.currentTime = 0;
+        assets.ending.el.muted = isMuted;
+        if (!isMuted) {
+          const playPromise = assets.ending.el.play();
+          if (playPromise && typeof playPromise.catch === 'function') playPromise.catch(() => {});
+        }
+        // If audio is muted or cannot load, keep the GIF visible briefly, then show results.
+        const finish = () => { hideEndingScreen(); victoryOverlay.classList.remove('hidden'); };
+        assets.ending.el.onended = finish;
+        endingFallbackTimer = setTimeout(finish, 30000);
+      }
 
       let W = 800;
       let H = 400;
@@ -832,45 +866,60 @@
         }
       }
 
-      // ---------- Flying character: crosses the top once per run, in time with its music ----------
+      // ---------- End-game flyer: starts 2 seconds before the finish ----------
       const flyer = document.getElementById('flyer');
-      const FLY_DELAY = 3; // seconds after a run starts
-      let flyTime = null; // null = no flight waiting or in progress
+      let flyTime = null;
       let flying = false;
+      let flyerStarted = false;
+      let flyerDone = false;
+      let pendingVictory = false;
 
-      // Once started, a flight finishes even if the player crashes.
-      function queueFlyer() {
-        if (flyTime === null) flyTime = -FLY_DELAY;
-      }
-
-      function stopFlyer() {
+      function stopFlyer(resetRun = false) {
         flyTime = null;
         flying = false;
         flyer.style.display = 'none';
         assets.flyer.el.pause();
         assets.flyer.el.currentTime = 0;
+        if (resetRun) {
+          flyerStarted = false;
+          flyerDone = false;
+          pendingVictory = false;
+        }
       }
 
       function updateFlyer(dt) {
+        // Start the GIF and its MP3 when only about 2 seconds of gameplay remain.
+        if (!flyerStarted && state === 'playing' && LEVEL_LENGTH - worldX <= SCROLL_SPEED * 2) {
+          flyerStarted = true;
+          flyTime = 0;
+        }
         if (flyTime === null) return;
         flyTime += dt;
-        if (flyTime < 0) return;
-        const length = assets.flyer.el.duration || 10.6;
-        if (flyTime >= length) { stopFlyer(); return; }
+        const duration = assets.flyer.el.duration;
+        const length = Number.isFinite(duration) && duration > 0 ? duration : 10.6;
         if (!flying) {
           flying = true;
           flyer.style.display = 'block';
-          if (!isMuted) assets.flyer.el.play().catch(() => {});
+          flyer.style.transform = 'translate(0px, 0px)';
+          if (!isMuted) {
+            assets.flyer.el.currentTime = 0;
+            assets.flyer.el.play().catch(() => {});
+          }
         }
         const width = flyer.offsetWidth || 120;
-        const x = -width + (stageWrap.clientWidth + width) * (flyTime / length);
+        const progress = Math.min(1, flyTime / length);
+        const x = -width + (stageWrap.clientWidth + width) * progress;
         const bob = Math.sin(flyTime * 4) * 6;
         flyer.style.transform = `translate(${x}px, ${bob}px) rotate(8deg)`;
+        if (progress >= 1) {
+          stopFlyer();
+          flyerDone = true;
+        }
       }
 
       function resetAttempt(isFirst = false) {
-        stopFlyer();
-        queueFlyer();
+        hideEndingScreen();
+        stopFlyer(true);
         stopChacha();
         clearTimeout(groutTimer);
         assets.start.el.pause();
@@ -960,6 +1009,22 @@
         if (shakeTime > 0) shakeTime = Math.max(0, shakeTime - dt);
         updateFlyer(dt);
 
+        if (state === 'win') {
+          if (pendingVictory && flyerDone) {
+            pendingVictory = false;
+            stopChacha();
+            playSFX('win');
+            spawnBurst(W / 2, H / 2, '#ffe600', 40, 360);
+            spawnBurst(W / 2, H / 2, '#39ff14', 30, 320);
+            document.getElementById('win-att').textContent = attempt;
+            document.getElementById('win-flasks').textContent = `${collectedFlasks}/3`;
+            document.getElementById('win-score').textContent = score + 500;
+            showEndingScreen();
+            showBoard(score + 500, 100);
+          }
+          return;
+        }
+
         for (let i = particles.length - 1; i >= 0; i--) {
           const p = particles[i];
           p.x += p.vx * dt;
@@ -1011,15 +1076,9 @@
 
         if (worldX >= LEVEL_LENGTH) {
           state = 'win';
-          stopChacha();
-          playSFX('win');
-          spawnBurst(W / 2, H / 2, '#ffe600', 40, 360);
-          spawnBurst(W / 2, H / 2, '#39ff14', 30, 320);
-          document.getElementById('win-att').textContent = attempt;
-          document.getElementById('win-flasks').textContent = `${collectedFlasks}/3`;
-          document.getElementById('win-score').textContent = score + 500;
-          victoryOverlay.classList.remove('hidden');
-          showBoard(score + 500, 100);
+          pendingVictory = true;
+          // Keep the game scene visible until the flyer finishes crossing the screen.
+          if (!flyerStarted) flyerDone = true;
           return;
         }
 
@@ -1368,6 +1427,11 @@
         unlockAudio();
         resetAttempt(false);
         playSFX('start');
+      });
+
+      document.getElementById('ending-continue').addEventListener('click', () => {
+        hideEndingScreen();
+        victoryOverlay.classList.remove('hidden');
       });
 
       document.getElementById('btn-win-replay').addEventListener('click', () => {

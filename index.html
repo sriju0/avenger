@@ -443,6 +443,7 @@
       const assets = {
         chacha: createAudioAsset('./CHACHAA.mp3'),
         fah: createAudioAsset('./FAAAAAAAAAAAAAAAAAAh.mp3'),
+        start: createAudioAsset('./start.mp3'),
         grout: createAudioAsset('./grout.mp3?v=3'),
       };
 
@@ -509,7 +510,7 @@
           return;
         }
 
-        if (name === 'fah' || name === 'grout') {
+        if (name === 'fah' || name === 'grout' || name === 'start') {
           const item = assets[name];
           if (item && item.ok) {
             try {
@@ -531,7 +532,7 @@
         btnMute.classList.toggle('muted', isMuted);
         if (isMuted) {
           stopChacha();
-          try { assets.fah.el.pause(); assets.grout.el.pause(); } catch (e) {}
+          try { assets.fah.el.pause(); assets.grout.el.pause(); assets.start.el.pause(); } catch (e) {}
         }
       });
 
@@ -1227,6 +1228,7 @@
             unlockAudio();
             startOverlay.classList.add('hidden');
             resetAttempt(true);
+            playSFX('start');
           } else {
             pressJump();
           }
@@ -1247,6 +1249,7 @@
         unlockAudio();
         startOverlay.classList.add('hidden');
         resetAttempt(true);
+        playSFX('start');
       });
 
       document.getElementById('btn-go-replay').addEventListener('click', () => {

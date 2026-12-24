@@ -443,7 +443,7 @@
       const assets = {
         chacha: createAudioAsset('./CHACHAA.mp3'),
         fah: createAudioAsset('./FAAAAAAAAAAAAAAAAAAh.mp3'),
-        grout: createAudioAsset('./grout.mp3?v=2'),
+        grout: createAudioAsset('./grout.mp3?v=3'),
       };
 
       // Mark unavailable if file is missing in repo (no synth replacement)
@@ -472,8 +472,23 @@
       let isMuted = false;
       let beatPulse = 0;
 
+      // Phones only allow delayed sounds that were first started by a tap or key press,
+      // so start them silently once, then stop them.
+      let audioUnlocked = false;
+
       function unlockAudio() {
-        // No synthesized background music loop started.
+        if (audioUnlocked) return;
+        audioUnlocked = true;
+        [assets.fah.el, assets.grout.el].forEach((el) => {
+          el.muted = true;
+          const p = el.play();
+          const stop = () => { el.pause(); el.currentTime = 0; el.muted = false; };
+          if (p && typeof p.then === 'function') {
+            p.then(stop).catch(() => { el.muted = false; audioUnlocked = false; });
+          } else {
+            stop();
+          }
+        });
       }
 
       function playSFX(name) {
@@ -1209,6 +1224,7 @@
         if (e.code === 'Space' || e.code === 'ArrowUp' || e.code === 'KeyW') {
           e.preventDefault();
           if (state === 'menu') {
+            unlockAudio();
             startOverlay.classList.add('hidden');
             resetAttempt(true);
           } else {

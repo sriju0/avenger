@@ -332,6 +332,13 @@
       color: #94a3b8;
       margin-top: 14px;
     }
+    .overlay { overflow-y: auto; }
+    .card { margin: auto; }
+    #player-name { display: block; width: 100%; margin-bottom: 14px; padding: 10px; font-size: 1rem; text-align: center;
+      border-radius: 12px; border: 2px solid var(--neon-cyan); background: #111634; color: #fff; user-select: text; -webkit-user-select: text; }
+    .board { margin-bottom: 14px; font-size: 0.85rem; text-align: left; }
+    .board div { display: flex; justify-content: space-between; gap: 8px; padding: 3px 8px; border-bottom: 1px solid rgba(255,255,255,0.15); }
+    [hidden] { display: none !important; }
   </style>
 </head>
 <body>
@@ -364,6 +371,7 @@
         <div class="card">
           <h1 class="title">Mrinmoy Dada Game</h1>
           <p class="subtitle">Jump over spikes, hit bounce pads &amp; collect all 3 flasks for Fever Mode!</p>
+          <input id="player-name" maxlength="16" placeholder="Your name for the scoreboard" hidden>
           <button id="btn-play" class="btn-primary" type="button">▶ PLAY</button>
           <p class="hint">Space / ↑ / Click / Tap to Jump</p>
         </div>
@@ -388,6 +396,7 @@
               <div class="stat-val" id="go-att">1</div>
             </div>
           </div>
+          <div class="board" hidden></div>
           <button id="btn-go-replay" class="btn-primary btn-replay" type="button">🔄 REPLAY</button>
         </div>
       </div>
@@ -411,12 +420,14 @@
               <div class="stat-val" id="win-score" style="color: var(--neon-yellow);">0</div>
             </div>
           </div>
+          <div class="board" hidden></div>
           <button id="btn-win-replay" class="btn-primary" type="button">🔄 PLAY AGAIN</button>
         </div>
       </div>
     </main>
   </div>
 
+  <script src="./leaderboard.js"></script>
   <script>
     (() => {
       // ============================================================
@@ -776,6 +787,40 @@
         }
       }
 
+      // ---------- Global scoreboard ----------
+      const nameInput = document.getElementById('player-name');
+      nameInput.hidden = !lbReady();
+      try { nameInput.value = localStorage.getItem('chemDashName') || ''; } catch (e) {}
+      nameInput.addEventListener('change', () => {
+        try { localStorage.setItem('chemDashName', nameInput.value.trim()); } catch (e) {}
+      });
+
+      async function showBoard(finalScore, pct) {
+        if (!lbReady()) return;
+        const boards = document.querySelectorAll('.board');
+        const fill = (lines) => boards.forEach((board) => {
+          board.hidden = false;
+          board.replaceChildren(...lines.map((parts) => {
+            const row = document.createElement('div');
+            parts.forEach((t) => {
+              const cell = document.createElement('span');
+              cell.textContent = t;
+              row.appendChild(cell);
+            });
+            return row;
+          }));
+        });
+        fill([['Loading scoreboard...']]);
+        try {
+          const name = nameInput.value.trim().slice(0, 16) || 'Player';
+          await lbCall('submit_score', { p_name: name, p_score: finalScore, p_progress: pct });
+          const top = await lbCall('top_scores');
+          fill([['🏆 GLOBAL TOP 5'], ...top.slice(0, 5).map((r, i) => [`${i + 1}. ${r.name}`, `${r.score}`])]);
+        } catch (e) {
+          fill([['Scoreboard is not available right now']]);
+        }
+      }
+
       function resetAttempt(isFirst = false) {
         stopChacha();
         clearTimeout(groutTimer);
@@ -885,6 +930,7 @@
               document.getElementById('go-best').textContent = `${bestPct}%`;
               document.getElementById('go-att').textContent = attempt;
               gameoverOverlay.classList.remove('hidden');
+              showBoard(score, pct);
             }
           }
           return;
@@ -923,6 +969,7 @@
           document.getElementById('win-flasks').textContent = `${collectedFlasks}/3`;
           document.getElementById('win-score').textContent = score + 500;
           victoryOverlay.classList.remove('hidden');
+          showBoard(score + 500, 100);
           return;
         }
 
@@ -1235,6 +1282,7 @@
       }
 
       window.addEventListener('keydown', (e) => {
+        if (e.target.tagName === 'INPUT') return;
         if (e.code === 'Space' || e.code === 'ArrowUp' || e.code === 'KeyW') {
           e.preventDefault();
           if (state === 'menu') {

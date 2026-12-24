@@ -1,0 +1,76 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Game Admin</title>
+<style>
+  body { margin:0; padding:20px; font-family:system-ui,sans-serif; background:#07091a; color:#fff; }
+  main { max-width:640px; margin:auto; }
+  input, button { font-size:1rem; padding:10px 14px; border-radius:10px; border:2px solid #00f5ff; }
+  input { background:#111634; color:#fff; }
+  button { background:#00f5ff; color:#06091a; font-weight:800; cursor:pointer; }
+  table { width:100%; border-collapse:collapse; margin-top:16px; }
+  th, td { text-align:left; padding:8px 6px; border-bottom:1px solid #334155; font-size:0.9rem; word-break:break-word; }
+  td button { padding:5px 9px; font-size:0.8rem; background:#ff2e97; border-color:#ff2e97; color:#fff; }
+</style>
+</head>
+<body>
+<main>
+  <h1>Game Admin</h1>
+  <form id="login">
+    <input id="pw" type="password" placeholder="Password" autocomplete="current-password" required>
+    <button>Open</button>
+  </form>
+  <p id="msg"></p>
+  <table id="table" hidden>
+    <thead><tr><th>Name</th><th>Score</th><th>Progress</th><th>Time</th><th></th></tr></thead>
+    <tbody id="rows"></tbody>
+  </table>
+</main>
+<script src="./leaderboard.js"></script>
+<script>
+  const msg = document.getElementById('msg');
+  const rows = document.getElementById('rows');
+  let password = '';
+
+  async function load() {
+    msg.textContent = 'Loading...';
+    try {
+      const data = await lbCall('admin_scores', { p_password: password });
+      if (!data.ok) { msg.textContent = 'Wrong password, or too many tries. Wait 15 minutes.'; return; }
+      rows.replaceChildren();
+      for (const r of data.rows) {
+        const tr = document.createElement('tr');
+        for (const v of [r.name, r.score, r.progress + '%', new Date(r.created_at).toLocaleString()]) {
+          const td = document.createElement('td');
+          td.textContent = v;
+          tr.appendChild(td);
+        }
+        const del = document.createElement('button');
+        del.textContent = 'Delete';
+        del.onclick = async () => {
+          if (!confirm('Delete this score?')) return;
+          try { await lbCall('admin_delete', { p_password: password, p_id: r.id }); load(); }
+          catch (e) { msg.textContent = e.message; }
+        };
+        const td = document.createElement('td');
+        td.appendChild(del);
+        tr.appendChild(td);
+        rows.appendChild(tr);
+      }
+      document.getElementById('table').hidden = false;
+      msg.textContent = `${data.rows.length} latest scores`;
+    } catch (e) { msg.textContent = e.message; }
+  }
+
+  document.getElementById('login').addEventListener('submit', (e) => {
+    e.preventDefault();
+    password = document.getElementById('pw').value;
+    load();
+  });
+  if (!lbReady()) msg.textContent = 'The scoreboard database is not connected yet.';
+</script>
+</body>
+</html>

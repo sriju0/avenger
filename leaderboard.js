@@ -1,7 +1,7 @@
 // Paste your Supabase project URL and publishable key here. Both are safe to be public.
 // Never put the secret key or the admin password in this repository.
-const LB_URL = '';
-const LB_KEY = '';
+const LB_URL = 'https://kcbtictqwoidhrhqnaie.supabase.co';
+const LB_KEY = 'sb_publishable_Y-ukQzA6VN-IKf1AY1TqFQ__-7p8N10';
 
 const lbReady = () => Boolean(LB_URL && LB_KEY);
 

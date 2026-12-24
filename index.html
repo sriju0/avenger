@@ -371,7 +371,7 @@
         <div class="card">
           <h1 class="title">Mrinmoy Dada Game</h1>
           <p class="subtitle">Jump over spikes, hit bounce pads &amp; collect all 3 flasks for Fever Mode!</p>
-          <input id="player-name" maxlength="16" placeholder="Your name for the scoreboard" hidden>
+          <input id="player-name" maxlength="16" placeholder="Enter your name" autocomplete="off" hidden>
           <button id="btn-play" class="btn-primary" type="button">▶ PLAY</button>
           <p class="hint">Space / ↑ / Click / Tap to Jump</p>
         </div>
@@ -790,9 +790,16 @@
       // ---------- Global scoreboard ----------
       const nameInput = document.getElementById('player-name');
       nameInput.hidden = !lbReady();
-      try { nameInput.value = localStorage.getItem('chemDashName') || ''; } catch (e) {}
-      nameInput.addEventListener('change', () => {
-        try { localStorage.setItem('chemDashName', nameInput.value.trim()); } catch (e) {}
+
+      // A name is asked for every time the game is opened.
+      function hasName() {
+        if (!lbReady() || nameInput.value.trim()) return true;
+        nameInput.placeholder = 'Type your name to play';
+        nameInput.focus();
+        return false;
+      }
+      nameInput.addEventListener('keydown', (e) => {
+        if (e.key === 'Enter') document.getElementById('btn-play').click();
       });
 
       async function showBoard(finalScore, pct) {
@@ -1286,6 +1293,7 @@
         if (e.code === 'Space' || e.code === 'ArrowUp' || e.code === 'KeyW') {
           e.preventDefault();
           if (state === 'menu') {
+            if (!hasName()) return;
             unlockAudio();
             startOverlay.classList.add('hidden');
             resetAttempt(true);
@@ -1307,6 +1315,8 @@
       window.addEventListener('pointercancel', releaseJump);
 
       document.getElementById('btn-play').addEventListener('click', () => {
+        if (!hasName()) return;
+        nameInput.blur();
         unlockAudio();
         startOverlay.classList.add('hidden');
         resetAttempt(true);
